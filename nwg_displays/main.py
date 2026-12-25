@@ -128,6 +128,7 @@ workspaces = {}  # "workspace_num": "display_name"
 display_buttons = []
 selected_output_button = None
 profile_manager = None
+split_toggle_button = None
 
 # Glade form fields
 form_name = None
@@ -789,6 +790,25 @@ def on_apply_button(widget, p_manager=None):
     save_json(config, os.path.join(config_dir, "config"))
 
 
+def on_split_toggle_button(btn):
+    db = find_display_button("DP-3")
+    if not db:
+        return
+
+    if round(db.physical_width) == 5120:
+        db.physical_width = 2560
+        db.physical_height = 1440
+        db.refresh = 240
+    else:
+        db.physical_width = 5120
+        db.physical_height = 1440
+        db.refresh = 239.76
+
+    db.rescale_transform()
+    on_apply_button(None)
+    update_split_toggle_label()
+
+
 def on_output_toggled(check_btn, name):
     outputs_activity[name] = check_btn.get_active()
 
@@ -802,6 +822,29 @@ def on_toggle_button(btn):
 
     # If the output has just been turned back on, Gdk.Display.get_default() may need some time
     GLib.timeout_add(1000, create_display_buttons)
+
+
+def find_display_button(name):
+    for b in display_buttons:
+        if b.name == name:
+            return b
+    return None
+
+
+def update_split_toggle_label():
+    if not split_toggle_button:
+        return
+
+    db = find_display_button("DP-3")
+    if not db:
+        split_toggle_button.set_visible(False)
+        return
+
+    split_toggle_button.set_visible(True)
+    if round(db.physical_width) == 5120:
+        split_toggle_button.set_label("DP-3: Geteilt")
+    else:
+        split_toggle_button.set_label("DP-3: Ganz")
 
 
 def create_display_buttons():
@@ -859,6 +902,8 @@ def create_display_buttons():
     if display_buttons:
         display_buttons[0].select()
         update_form_from_widget(display_buttons[0])
+
+    update_split_toggle_label()
 
 
 class Indicator(Gtk.Window):
@@ -1682,6 +1727,17 @@ def main():
         form_wrapper_box.pack_start(btn, False, False, 3)
     else:
         btn.destroy()
+
+    global split_toggle_button
+    split_toggle_button = Gtk.Button.new_with_label("DP-3: Ganz")
+    if hypr:
+        split_toggle_button.set_tooltip_text("DP-3 zwischen geteilt und ganz umschalten")
+        split_toggle_button.connect("clicked", on_split_toggle_button)
+        form_wrapper_box.pack_start(split_toggle_button, False, False, 3)
+        update_split_toggle_label()
+    else:
+        split_toggle_button.destroy()
+        split_toggle_button = None
 
     if hypr or niri:
         grid = builder.get_object("grid")
