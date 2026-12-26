@@ -28,7 +28,7 @@
               ];
 
               nativeBuildInputs = [
-                pkgs.wrapGAppsHook
+                pkgs.wrapGAppsHook3
                 pkgs.gobject-introspection
                 pkgs.python3Packages.setuptools
               ];
