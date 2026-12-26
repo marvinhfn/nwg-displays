@@ -19,12 +19,18 @@
             rec {
               pname = "nwg-displays";
               version = "0.1.4";
+              pyproject = true;
               doCheck = false;
               src = self;
+
+              build-system = [
+                pkgs.python3Packages.setuptools
+              ];
 
               nativeBuildInputs = [
                 pkgs.wrapGAppsHook
                 pkgs.gobject-introspection
+                pkgs.python3Packages.setuptools
               ];
 
               buildInputs = with pkgs; [
