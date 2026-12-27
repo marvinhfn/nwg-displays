@@ -791,7 +791,7 @@ def on_apply_button(widget, p_manager=None):
 
 
 def on_split_toggle_button(btn):
-    db = find_display_button("DP-3")
+    db = find_split_monitor_button()
     if not db:
         return
 
@@ -824,9 +824,21 @@ def on_toggle_button(btn):
     GLib.timeout_add(1000, create_display_buttons)
 
 
-def find_display_button(name):
+# Matched by hardware description, not output name -- this monitor moves
+# between DP and HDMI ports depending on which one actually gets the user
+# their desired refresh rate (HDMI for 240Hz, since this DP port doesn't
+# support it), and Hyprland/sway name outputs after the port, not the
+# physical display, so a fixed "DP-3" lookup broke the instant it got
+# replugged into a different port. The description string (vendor + model +
+# serial, e.g. "Samsung Electric Company Odyssey G95C HNTY900081") is a
+# property of the display itself and survives a port change. A resolution
+# check alone isn't enough here, unlike HyprSplitMon's own C++ matching --
+# this button also needs to find the monitor while it's in its *other*,
+# non-split 2560x1440 state, which several other monitors in this setup
+# also use.
+def find_split_monitor_button():
     for b in display_buttons:
-        if b.name == name:
+        if "Odyssey G95C" in b.description:
             return b
     return None
 
@@ -835,16 +847,16 @@ def update_split_toggle_label():
     if not split_toggle_button:
         return
 
-    db = find_display_button("DP-3")
+    db = find_split_monitor_button()
     if not db:
         split_toggle_button.set_visible(False)
         return
 
     split_toggle_button.set_visible(True)
     if round(db.physical_width) == 5120:
-        split_toggle_button.set_label("DP-3: Geteilt")
+        split_toggle_button.set_label(f"{db.name}: Geteilt")
     else:
-        split_toggle_button.set_label("DP-3: Ganz")
+        split_toggle_button.set_label(f"{db.name}: Ganz")
 
 
 def create_display_buttons():
@@ -1729,9 +1741,9 @@ def main():
         btn.destroy()
 
     global split_toggle_button
-    split_toggle_button = Gtk.Button.new_with_label("DP-3: Ganz")
+    split_toggle_button = Gtk.Button.new_with_label("Ganz")
     if hypr:
-        split_toggle_button.set_tooltip_text("DP-3 zwischen geteilt und ganz umschalten")
+        split_toggle_button.set_tooltip_text("Zwischen geteilt und ganz umschalten")
         split_toggle_button.connect("clicked", on_split_toggle_button)
         form_wrapper_box.pack_start(split_toggle_button, False, False, 3)
         update_split_toggle_label()
