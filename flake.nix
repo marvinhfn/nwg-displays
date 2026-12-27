@@ -52,6 +52,11 @@
               preFixup = ''
                 makeWrapperArgs+=("''${gappsWrapperArgs[@]}");
               '';
+
+              postInstall = ''
+                install -Dm644 ${self}/nwg-displays.desktop $out/share/applications/nwg-displays.desktop
+                install -Dm644 ${self}/nwg-displays.svg $out/share/icons/hicolor/scalable/apps/nwg-displays.svg
+              '';
             };
           };
         };
